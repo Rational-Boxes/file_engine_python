@@ -38,7 +38,17 @@ class StreamingTests(unittest.TestCase):
     def setUpClass(cls):
         cls.mf = ManagedFiles(user_name=USER, user_roles=["users", "contributors"],
                               tenant=TENANT, server_address=SERVER)
-        cls.dir = cls._uid(cls.mf.mkdir("", f"stream-tests-{uuid.uuid4().hex[:8]}"))
+        # Creating at the tenant root is admin-only in the core. Make the
+        # scratch folder as the SAME user holding tenant_admin, so USER owns it,
+        # then run every test as the plain user. This passed for months only
+        # because a stale system_admin grant in the dev core made USER
+        # break-glass (removed 2026-11-02).
+        admin = ManagedFiles(user_name=USER, user_roles=["users", "contributors", "tenant_admin"],
+                             tenant=TENANT, server_address=SERVER)
+        try:
+            cls.dir = cls._uid(admin.mkdir("", f"stream-tests-{uuid.uuid4().hex[:8]}"))
+        finally:
+            admin.close()
 
     @classmethod
     def tearDownClass(cls):
