@@ -122,11 +122,27 @@ class Revision(BaseModel):
 
 
 class StorageUsage(BaseModel):
-    """Tenant/host storage usage figures, in bytes."""
+    """The node's cache disk, in bytes. Host-level and shared by every tenant;
+    a tenant's own figures are ``get_tenant_storage()``."""
     total_space: int
     used_space: int
     available_space: int
     usage_percentage: float
+
+
+class StorageClass(BaseModel):
+    """One class of stored content: logical bytes of every version, files, versions."""
+    bytes: int
+    files: int
+    versions: int
+
+
+class TenantStorage(BaseModel):
+    """The calling tenant's own stored content (F4), as the usage accounting counts it."""
+    active: StorageClass
+    deleted: StorageClass       # in the bin
+    renditions: StorageClass    # previews, markup and other derived files
+    measured_at: int            # Unix seconds; the server caches for ~5 minutes
 
 
 class RangeInfo(BaseModel):
@@ -1393,14 +1409,21 @@ class ManagedFiles:
             usage_percentage=resp.usage_percentage,
         )
 
-    def trigger_sync(self, user: str = None, tenant: str = None, roles: list = None, claims: list = None) -> bool:
-        """Trigger object-store synchronization for the tenant.
-        Returns True on success; raises on failure."""
+    def get_tenant_storage(self, user: str = None, tenant: str = None, roles: list = None,
+                           claims: list = None) -> TenantStorage:
+        """The caller's own tenant, by class. Raises on failure.
+
+        ``trigger_sync()`` was removed with this: the server never did anything
+        with it, and object-store sync runs on its own."""
         auth = self._create_auth_context(user, tenant, roles, claims)
         try:
-            resp = self.stub.TriggerSync(fileservice_pb2.TriggerSyncRequest(
-                tenant=(tenant if tenant is not None else self.tenant), auth=auth))
+            resp = self.stub.GetTenantStorage(fileservice_pb2.TenantStorageRequest(
+                auth=auth, tenant=(tenant if tenant is not None else self.tenant)))
         except grpc.RpcError as e:
-            _raise_rpc(e, "trigger_sync")
-        _check(resp, "trigger_sync")
-        return True
+            _raise_rpc(e, "get_tenant_storage")
+        _check(resp, "get_tenant_storage")
+
+        def cls(c):
+            return StorageClass(bytes=c.bytes, files=c.files, versions=c.versions)
+        return TenantStorage(active=cls(resp.active), deleted=cls(resp.deleted),
+                             renditions=cls(resp.renditions), measured_at=resp.measured_at)

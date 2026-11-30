@@ -92,9 +92,8 @@ def main():
         else:
             print("Could not retrieve storage usage")
 
-        # Trigger sync
-        sync_triggered = mf.trigger_sync()
-        print(f"Sync triggered: {sync_triggered}")
+        # This tenant's own stored content
+        print(f"Tenant storage: {mf.get_tenant_storage()}")
 
         # Restore to version (if multiple versions exist)
         revisions = mf.revisions(file_uid)

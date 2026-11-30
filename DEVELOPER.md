@@ -176,7 +176,7 @@ matching DENY always wins over an ALLOW.
 All require `system_admin`.
 
 ### Administrative
-`get_storage_usage()` → `StorageUsage \| None`, `trigger_sync()` → `bool`.
+`get_storage_usage()` → `StorageUsage \| None` (the node's cache disk, shared by every tenant), `get_tenant_storage()` → `TenantStorage` (the tenant's own content: `active`, `deleted`, `renditions`). `trigger_sync()` was removed: the server never acted on it.
 
 ---
 
