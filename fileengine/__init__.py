@@ -12,7 +12,7 @@ a transient condition the caller may retry.
 """
 
 from .client import (
-    ManagedFiles, FileType, FileInfo, DirectoryEntry, Revision, StorageUsage,
+    ManagedFiles, FileType, FileInfo, DirectoryEntry, Revision, StorageUsage, StorageClass, TenantStorage,
     ROOT_UID, ZERO_UID,
 )
 from .exceptions import (
@@ -25,7 +25,7 @@ from .exceptions import (
 __version__ = "1.1.0"
 __all__ = [
     "ManagedFiles", "FileType", "FileInfo", "DirectoryEntry", "Revision",
-    "StorageUsage", "ROOT_UID", "ZERO_UID",
+    "StorageUsage", "StorageClass", "TenantStorage", "ROOT_UID", "ZERO_UID",
     # exceptions
     "FileEngineError", "FileSystemError",
     "ServerUnreachableError", "ServiceUnavailableError", "WriteUnavailableError",

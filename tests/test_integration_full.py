@@ -286,8 +286,10 @@ class TestFullIntegration(unittest.TestCase):
         self.assertTrue(self.admin.delete_role(role))
 
     # -- diagnostics ------------------------------------------------------
-    def test_50_trigger_sync(self):
-        self.assertTrue(self.admin.trigger_sync())
+    def test_50_tenant_storage(self):
+        ts = self.admin.get_tenant_storage()
+        self.assertGreaterEqual(ts.active.bytes, 0)
+        self.assertGreater(ts.measured_at, 0)
 
     # -- typed exceptions -------------------------------------------------
     def test_60_typed_exceptions(self):

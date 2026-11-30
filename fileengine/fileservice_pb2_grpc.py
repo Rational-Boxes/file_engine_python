@@ -235,6 +235,11 @@ class FileServiceStub:
                 request_serializer=fileservice__pb2.StorageUsageRequest.SerializeToString,
                 response_deserializer=fileservice__pb2.StorageUsageResponse.FromString,
                 _registered_method=True)
+        self.GetTenantStorage = channel.unary_unary(
+                '/fileengine_rpc.FileService/GetTenantStorage',
+                request_serializer=fileservice__pb2.TenantStorageRequest.SerializeToString,
+                response_deserializer=fileservice__pb2.TenantStorageResponse.FromString,
+                _registered_method=True)
         self.GetTenantState = channel.unary_unary(
                 '/fileengine_rpc.FileService/GetTenantState',
                 request_serializer=fileservice__pb2.TenantStateRequest.SerializeToString,
@@ -527,6 +532,15 @@ class FileServiceServicer:
 
     def GetStorageUsage(self, request, context):
         """Administrative operations
+        Host-level: the cache disk of the node, shared by every tenant. For
+        operators; a tenant's own figures are GetTenantStorage.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetTenantStorage(self, request, context):
+        """The calling tenant's own stored content, by class (F4).
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -600,7 +614,11 @@ class FileServiceServicer:
         raise NotImplementedError('Method not implemented!')
 
     def TriggerSync(self, request, context):
-        """Missing associated documentation comment in .proto file."""
+        """RETIRED (F3): always UNIMPLEMENTED. The object-store sync loop runs on its
+        own for every tenant; a per-tenant trigger would let any tenant cause
+        bucket scans for all of them. Kept in the contract so old clients get a
+        clear status rather than an unknown-method error.
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
@@ -817,6 +835,11 @@ def add_FileServiceServicer_to_server(servicer, server):
                     servicer.GetStorageUsage,
                     request_deserializer=fileservice__pb2.StorageUsageRequest.FromString,
                     response_serializer=fileservice__pb2.StorageUsageResponse.SerializeToString,
+            ),
+            'GetTenantStorage': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetTenantStorage,
+                    request_deserializer=fileservice__pb2.TenantStorageRequest.FromString,
+                    response_serializer=fileservice__pb2.TenantStorageResponse.SerializeToString,
             ),
             'GetTenantState': grpc.unary_unary_rpc_method_handler(
                     servicer.GetTenantState,
@@ -1940,6 +1963,33 @@ class FileService:
             '/fileengine_rpc.FileService/GetStorageUsage',
             fileservice__pb2.StorageUsageRequest.SerializeToString,
             fileservice__pb2.StorageUsageResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetTenantStorage(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/fileengine_rpc.FileService/GetTenantStorage',
+            fileservice__pb2.TenantStorageRequest.SerializeToString,
+            fileservice__pb2.TenantStorageResponse.FromString,
             options,
             channel_credentials,
             insecure,
