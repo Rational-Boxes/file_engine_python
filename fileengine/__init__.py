@@ -15,6 +15,7 @@ from .client import (
     ManagedFiles, FileType, FileInfo, DirectoryEntry, Revision, StorageUsage, StorageClass, TenantStorage,
     ROOT_UID, ZERO_UID,
 )
+from .directory import Directory
 from .exceptions import (
     FileEngineError, FileSystemError,
     ServerUnreachableError, ServiceUnavailableError, WriteUnavailableError,
@@ -25,7 +26,7 @@ from .exceptions import (
 __version__ = "1.1.0"
 __all__ = [
     "ManagedFiles", "FileType", "FileInfo", "DirectoryEntry", "Revision",
-    "StorageUsage", "StorageClass", "TenantStorage", "ROOT_UID", "ZERO_UID",
+    "StorageUsage", "StorageClass", "TenantStorage", "ROOT_UID", "ZERO_UID", "Directory",
     # exceptions
     "FileEngineError", "FileSystemError",
     "ServerUnreachableError", "ServiceUnavailableError", "WriteUnavailableError",
