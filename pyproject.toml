@@ -19,6 +19,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+directory = [
+    "ldap3>=2.9",
+]
 dev = [
     "pytest>=6.0",
     "pytest-cov>=2.0",

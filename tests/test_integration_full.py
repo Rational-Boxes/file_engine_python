@@ -34,8 +34,11 @@ class TestFullIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # Admin identity is the system_admin *role* (username is arbitrary).
+        # directory=False: this suite drives the core's own surface, including
+        # its role table (test_41); role reads from the directory are covered by
+        # test_directory_roles.py.
         cls.admin = ManagedFiles(user_name="admin_user", user_roles=["system_admin"],
-                                 server_address=SERVER, tenant="default")
+                                 server_address=SERVER, tenant="default", directory=False)
         cls.suffix = f"{int(time.time())}_{os.getpid()}"
         cls.ws = cls.admin.mkdir("", f"pyit_{cls.suffix}")
         assert cls.ws, "could not create workspace (is system_admin honored?)"

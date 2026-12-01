@@ -14,6 +14,7 @@ the all-zeros UUID ``00000000-0000-0000-0000-000000000000``.
 
 import grpc
 import io
+import logging
 import time
 from datetime import datetime
 from typing import Dict, List, Optional, Union
@@ -38,6 +39,9 @@ from .exceptions import (
     NotFoundError, AlreadyExistsError, InvalidRequestError, OperationError,
 )
 from .service_token import authenticated_channel, load_service_token
+from .directory import Directory
+
+log = logging.getLogger("fileengine.client")
 
 ROOT_UID = ""
 ZERO_UID = "00000000-0000-0000-0000-000000000000"
@@ -319,7 +323,8 @@ class ManagedFiles:
     def __init__(self, db_interface=None, storage_base: str = None, user_roles: list = None,
                  user_name: str = '', log_access: bool = False, permission_resolver=None,
                  s3_config: dict = None, server_address: str = "localhost:50051",
-                 tenant: str = "", user_claims: list = None, source_addr: str = ""):
+                 tenant: str = "", user_claims: list = None, source_addr: str = "",
+                 directory=None):
         """
         Initialize ManagedFiles with a gRPC client.
 
@@ -329,6 +334,12 @@ class ManagedFiles:
             server_address: gRPC server address (host:port)
             tenant: Tenant for operations (default: "" -> 'default' tenant)
             user_claims: Additional user claims (list of str / (k, v) / dict)
+            directory: where role membership is read (get_roles_for_user,
+                get_users_for_role, get_all_roles). A
+                :class:`~fileengine.directory.Directory`; None (default) uses
+                the one named by FILEENGINE_LDAP_ENDPOINT, if any; False asks
+                the core's own role table instead (it does not hold the
+                directory's membership, so it is normally empty).
             db_interface/storage_base/log_access/permission_resolver/s3_config:
                 accepted for backward-compatibility; ignored.
         """
@@ -339,6 +350,11 @@ class ManagedFiles:
         self.log_access = log_access
         self.permissions = permission_resolver
         self.tenant = tenant
+        # directory=False is an explicit choice of the core's table: no warning.
+        self._core_roles_explicit = directory is False
+        if directory is None:
+            directory = Directory.from_env()
+        self.directory = directory or None
 
         # Allow large file payloads on unary RPCs (GetFile/GetVersion return the
         # whole file in one message). gRPC's default 4 MiB receive cap otherwise
@@ -1327,8 +1343,30 @@ class ManagedFiles:
         _check(resp, "remove_user_from_role")
         return True
 
+    # Role READS come from the directory, which holds membership; the core's
+    # role table does not (roles travel on each request), so asking it who is
+    # in a role answered "nobody". Without a directory they fall back to the
+    # core, with a warning, as before.
+    def _role_tenant(self, tenant):
+        t = tenant if tenant is not None else self.tenant
+        return t or "default"
+
+    def _warn_core_roles(self, operation):
+        if not getattr(self, "_warned_core_roles", False):
+            self._warned_core_roles = True
+            log.warning("%s: no directory configured (FILEENGINE_LDAP_ENDPOINT); reading the "
+                        "core's role table, which does not hold the directory's membership",
+                        operation)
+
     def get_roles_for_user(self, target_user: str, user: str = None, tenant: str = None, roles: list = None, claims: list = None) -> list:
-        """Return the roles assigned to a user. Raises on failure."""
+        """The roles ``target_user`` (a uid or an email) holds in the tenant,
+        as sign-in gives them: reserved group names dropped, ``tenant_admin`` /
+        ``erasure_admin`` derived from ``administrators`` / ``erasure_admins``.
+        ``[]`` for someone who is not a member. Raises on failure."""
+        if self.directory is not None:
+            return self.directory.roles_for_user(target_user, self._role_tenant(tenant))
+        if not self._core_roles_explicit:
+            self._warn_core_roles("get_roles_for_user")
         auth = self._create_auth_context(user, tenant, roles, claims)
         try:
             resp = self.stub.GetRolesForUser(fileservice_pb2.GetRolesForUserRequest(user=target_user, auth=auth))
@@ -1337,8 +1375,18 @@ class ManagedFiles:
         _check(resp, "get_roles_for_user")
         return list(resp.roles)
 
-    def get_users_for_role(self, role: str, user: str = None, tenant: str = None, roles: list = None, claims: list = None) -> list:
-        """Return the users assigned to a role. Raises on failure."""
+    def get_users_for_role(self, role: str, user: str = None, tenant: str = None, roles: list = None,
+                           claims: list = None, limit: int = 500) -> list:
+        """The uids of the people in ``role`` in the tenant, sorted, at most
+        ``limit`` (1..1000). ``tenant_admin`` / ``erasure_admin`` list the
+        groups they come from; other reserved names list nobody. Service
+        accounts and the group's placeholder entry are left out. Raises on
+        failure."""
+        if self.directory is not None:
+            users, _ = self.directory.users_for_role(role, self._role_tenant(tenant), limit)
+            return users
+        if not self._core_roles_explicit:
+            self._warn_core_roles("get_users_for_role")
         auth = self._create_auth_context(user, tenant, roles, claims)
         try:
             resp = self.stub.GetUsersForRole(fileservice_pb2.GetUsersForRoleRequest(role=role, auth=auth))
@@ -1348,7 +1396,12 @@ class ManagedFiles:
         return list(resp.users)
 
     def get_all_roles(self, user: str = None, tenant: str = None, roles: list = None, claims: list = None) -> list:
-        """Return all roles. Raises on failure."""
+        """Every role defined in the tenant (reserved names left out), sorted.
+        Raises on failure."""
+        if self.directory is not None:
+            return self.directory.all_roles(self._role_tenant(tenant))
+        if not self._core_roles_explicit:
+            self._warn_core_roles("get_all_roles")
         auth = self._create_auth_context(user, tenant, roles, claims)
         try:
             resp = self.stub.GetAllRoles(fileservice_pb2.GetAllRolesRequest(auth=auth))

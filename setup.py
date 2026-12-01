@@ -31,6 +31,9 @@ setup(
     python_requires=">=3.7",
     install_requires=requirements,
     extras_require={
+        # Role lookups (get_roles_for_user / get_users_for_role / get_all_roles)
+        # read membership from the directory: fileengine.directory.
+        "directory": ["ldap3>=2.9"],
         "dev": [
             "pytest>=6.0",
             "pytest-cov>=2.0",

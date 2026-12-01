@@ -44,7 +44,7 @@ class TestInit(unittest.TestCase):
     def test_all_list(self):
         from fileengine import __all__
         expected = ["ManagedFiles", "FileType", "FileInfo", "DirectoryEntry",
-                    "Revision", "StorageUsage", "StorageClass", "TenantStorage", "ROOT_UID", "ZERO_UID",
+                    "Revision", "StorageUsage", "StorageClass", "TenantStorage", "ROOT_UID", "ZERO_UID", "Directory",
                     "FileEngineError", "FileSystemError", "ServerUnreachableError",
                     "ServiceUnavailableError", "WriteUnavailableError",
                     "AuthenticationError", "PermissionDeniedError", "NotFoundError",
