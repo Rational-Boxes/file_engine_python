@@ -76,11 +76,16 @@ class PerformanceE2E(unittest.TestCase):
         """However many nodes it reached — see the audit decision in
         PROPOSAL_subtree_acl_apply.md."""
         before = _record_count(self.tenant)
+        if before is None:
+            # Checked BEFORE the grant, and naming what is actually missing: the
+            # chain is read with `podman exec <container> psql`, not a local psql.
+            self.skipTest("cannot read the accountability chain: podman container "
+                          f"{os.environ.get('FILEENGINE_PG_CONTAINER', 'audit-test-pg')!r} "
+                          "is not running (set FILEENGINE_PG_CONTAINER)")
         self.admin.grant_permission(self.docs, "carol", "r", recursive=True,
                                     permission_mask=READ_BIT)
         after = _record_count(self.tenant)
-        if before is None:
-            self.skipTest("no psql available to inspect the chain")
+        self.assertIsNotNone(after, "the chain became unreadable mid-test")
         self.assertEqual(after - before, 1, "exactly one accountability record")
         self.assertEqual(_last_action(self.tenant), "acl.grant.subtree")
 

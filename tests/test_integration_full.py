@@ -211,9 +211,16 @@ class TestFullIntegration(unittest.TestCase):
     # -- permissions / ACL ------------------------------------------------
     def test_40_permission_letters_and_deny(self):
         f = self._mkfile("acl.txt", b"a")
+        dave = f"dave_{self.suffix}"            # a principal no earlier run granted
+        # READ is granted to everyone by the read-by-default baseline, so a READ
+        # check after a READ grant proves nothing; the other letters must start
+        # out DENIED or the grant loop below cannot fail. (EXECUTE is left out:
+        # parent traversal may grant it by default — unverified without a core.)
+        for letter in ("w", "d", "m"):
+            self.assertFalse(self.admin.check_permission(f, letter, user=dave, roles=[]), letter)
         for letter in ("r", "w", "x", "d", "m"):
-            self.assertTrue(self.admin.grant_permission(f, "dave", letter))
-            self.assertTrue(self.admin.check_permission(f, letter, user="dave", roles=[]))
+            self.assertTrue(self.admin.grant_permission(f, dave, letter))
+            self.assertTrue(self.admin.check_permission(f, letter, user=dave, roles=[]))
         # ALLOW then DENY -> denied; revoke DENY -> allowed again
         self.admin.grant_permission(f, "erin", "r")
         self.admin.grant_permission(f, "erin", "r", effect="deny")
@@ -305,13 +312,14 @@ class TestFullIntegration(unittest.TestCase):
         # ...but predicates still answer without raising.
         self.assertFalse(self.admin.entity_exists(bogus))
         self.assertFalse(self.admin.is_dir(bogus))
-        # The raised error carries structured context.
-        try:
+        # The raised error carries structured context. (This was a bare
+        # try/except: had stat() stopped raising, none of the asserts ran.)
+        with self.assertRaises(NotFoundError) as caught:
             self.admin.stat(bogus)
-        except NotFoundError as e:
-            self.assertEqual(e.operation, "stat")
-            self.assertEqual(e.uid, bogus)
-            self.assertFalse(e.transient)
+        e = caught.exception
+        self.assertEqual(e.operation, "stat")
+        self.assertEqual(e.uid, bogus)
+        self.assertFalse(e.transient)
 
 
 if __name__ == '__main__':
