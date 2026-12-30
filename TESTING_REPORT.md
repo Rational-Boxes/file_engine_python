@@ -99,3 +99,31 @@ Checked at 400 iterations on seeds 20261230 and 1 to 5.
 ## Gaps
 
 - The live gRPC suites and the live directory test need core :50051 and OpenLDAP :1389. Neither was running, so they were not run. They were reviewed by reading only.
+
+## Resolved (fix/hardening-findings, 2026-12-30)
+
+| bug | fix |
+|---|---|
+| unknown effect string grants ALLOW (P0) | `fileengine/client.py` `_coerce_effect`: only "allow"/"deny" (trimmed, case-insensitive) are accepted; anything else raises `InvalidRequestError` |
+| range beyond int64 escapes as protobuf ValueError | `fileengine/client.py` `_validate_range`: offset/length above 2**63-1 raise `InvalidRequestError` before any RPC |
+| users_for_role truncated=True with only dangling members left | `fileengine/directory.py` `users_for_role`: truncated is set only when a further member resolves to a real, new uid past the limit |
+
+The three strict xfails are now normal tests. New fuzz target
+`test_fuzz_effect_coercion_refuses_every_other_string`; the range fuzz now also
+draws 2**63-1, 2**63 and 2**64. New mutants P21-P24 (P11 and P18 re-anchored to
+the new code): **24 killed, 0 survived**.
+
+Counts after: 89 passed, 33 skipped, 0 xfailed (`python3 -m pytest tests -q`);
+fuzz 11 passed at FUZZ_ITERATIONS=1000 on seeds 1 and 99.
+
+Behaviour change for callers: `grant_permission`/`revoke_permission` with an
+effect string other than allow/deny now raise instead of silently granting
+ALLOW. No deploy-config impact.
+
+### Integration run (dev infra up, 2026-12-30)
+
+- Live directory (OpenLDAP :1389): `tests/test_directory_roles.py` 14 passed
+  (read-only; compares with ldapsearch, creates nothing).
+- The 33 skips are the gRPC suites (test_integration_full, test_streaming,
+  test_e2e_performance): the FileEngine core :50051 is deliberately stopped.
+  Not run.
