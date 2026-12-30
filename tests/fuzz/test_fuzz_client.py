@@ -77,7 +77,7 @@ class _NoRpc:
 
 def test_fuzz_range_validation_refuses_out_of_range_before_any_rpc():
     r = rng("range")
-    ints = [0, 1, 5, 2**62, -1, -2, -(2**63), -(2**64)]
+    ints = [0, 1, 5, 2**62, 2**63 - 1, 2**63, 2**64, -1, -2, -(2**63), -(2**64)]
     for i in range(ITERATIONS):
         off = r.choice(ints + [r.randint(-10**6, 10**6)])
         ln = r.choice(ints + [r.randint(-10**6, 10**6)])
@@ -85,7 +85,7 @@ def test_fuzz_range_validation_refuses_out_of_range_before_any_rpc():
         ctx = where(i, "range", (off, ln))
         method = r.choice(["get", "get_range", "get_stream", "get_range_stream"])
         call = getattr(_client(stub), method)
-        if off < 0 or ln < 0:
+        if off < 0 or ln < 0 or off > 2**63 - 1 or ln > 2**63 - 1:
             with pytest.raises(fx.InvalidRequestError):
                 out = call("f1", offset=off, length=ln)
                 if method.endswith("stream"):
@@ -194,6 +194,17 @@ def test_fuzz_effect_coercion_deny_spellings():
         pad = r.choice(["", " ", "\t", "\n "])
         assert _coerce_effect(pad + spelled + pad) == fileservice_pb2.DENY, where(i, "effect", spelled)
         assert _coerce_effect(r.choice(["allow", "ALLOW", " Allow "])) == fileservice_pb2.ALLOW
+
+
+def test_fuzz_effect_coercion_refuses_every_other_string():
+    r = rng("effect_unknown")
+    for i in range(ITERATIONS):
+        s = hostile_string(r) if r.random() < 0.5 else rand_text(r)
+        if s.strip().lower() in ("allow", "deny"):
+            continue
+        with pytest.raises(fx.InvalidRequestError):
+            _coerce_effect(s)
+            raise AssertionError(where(i, "effect_unknown", s))
 
 
 def test_fuzz_auth_context_never_raises_on_odd_claims():

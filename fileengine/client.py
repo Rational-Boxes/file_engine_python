@@ -208,6 +208,10 @@ _STATUS_MAP = {
 }
 
 
+#: The proto's offset/length fields are int64.
+_INT64_MAX = 2**63 - 1
+
+
 def _validate_range(offset, length, operation, uid=None):
     """Reject a range the server would reject, before spending a round-trip.
 
@@ -225,6 +229,12 @@ def _validate_range(offset, length, operation, uid=None):
                                   operation=operation, uid=uid)
     if length < 0:
         raise InvalidRequestError(f"length must be >= 0 (0 means to the end), got {length}",
+                                  operation=operation, uid=uid)
+    if offset > _INT64_MAX:
+        raise InvalidRequestError(f"offset must fit in int64, got {offset}",
+                                  operation=operation, uid=uid)
+    if length > _INT64_MAX:
+        raise InvalidRequestError(f"length must fit in int64, got {length}",
                                   operation=operation, uid=uid)
 
 
@@ -297,7 +307,14 @@ def _coerce_permission(perm):
 def _coerce_effect(effect):
     """Accept a proto AclEffect int or the strings 'allow'/'deny'."""
     if isinstance(effect, str):
-        return fileservice_pb2.DENY if effect.strip().lower() == 'deny' else fileservice_pb2.ALLOW
+        key = effect.strip().lower()
+        if key == 'deny':
+            return fileservice_pb2.DENY
+        if key == 'allow':
+            return fileservice_pb2.ALLOW
+        # Never default: a typo for 'deny' must not become an ALLOW.
+        raise InvalidRequestError(f"effect must be 'allow' or 'deny', got {effect!r}",
+                                  operation="coerce_effect")
     return int(effect)
 
 

@@ -207,13 +207,18 @@ class Directory:
                             dns.append(dn)
                 uids, truncated = set(), False
                 for dn in dns:
-                    if len(uids) >= limit:
-                        truncated = True
-                        break
                     # A dangling member (deleted user) finds nothing and is skipped.
                     conn.search(dn, "(objectClass=*)", search_scope=BASE, attributes=["uid"])
                     if conn.entries and "uid" in conn.entries[0] and conn.entries[0].uid.value:
-                        uids.add(str(conn.entries[0].uid.value))
+                        uid = str(conn.entries[0].uid.value)
+                        if uid in uids:
+                            continue
+                        if len(uids) >= limit:
+                            # Cut short only when a real person is left out,
+                            # not when every remaining member is dangling.
+                            truncated = True
+                            break
+                        uids.add(uid)
                 return sorted(uids), truncated
             return self._run("get_users_for_role", go) or ([], False)
         finally:

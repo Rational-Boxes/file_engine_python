@@ -169,11 +169,6 @@ def test_limit_is_clamped(directory, limit, expect_len, expect_trunc):
     assert (len(got), truncated) == (expect_len, expect_trunc)
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "PRODUCT GAP (low): users_for_role sets truncated=True as soon as `limit` uids "
-    "are collected and ANY member DN remains, even when every remaining DN is a "
-    "dangling member (deleted user) that would have been skipped — so a group of "
-    "exactly `limit` people plus one stale member reports 'cut short'."))
 def test_exactly_limit_people_plus_a_dangling_member_is_not_truncated(directory):
     assert directory.users_for_role("users", "acme", limit=5) == ([f"p{i}" for i in range(5)], False)
 
@@ -226,23 +221,14 @@ def test_all_roles_leave_out_reserved(directory):
     assert directory.all_roles("acme") == ["administrators", "big", "users"]
 
 
-# ── pinned product gaps ─────────────────────────────────────────────────────
+# ── formerly pinned product gaps (fixed on fix/hardening-findings) ─────────────────────────────────────────────────────
 
-@pytest.mark.xfail(strict=True, reason=(
-    "PRODUCT GAP: _coerce_effect maps EVERY string other than 'deny' to ALLOW, so a "
-    "typo in grant_permission(effect=...) — 'denied', 'dney', 'DENY!' — silently "
-    "grants an ALLOW, the opposite of what the caller asked for. An unknown effect "
-    "should raise."))
 @pytest.mark.parametrize("effect", ["denied", "dney", "DENY!", "", "block", "no"])
 def test_an_unknown_effect_string_is_refused_not_turned_into_allow(effect):
     with pytest.raises((ValueError, InvalidRequestError)):
         _coerce_effect(effect)
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "PRODUCT GAP: _validate_range promises bad input is refused with "
-    "InvalidRequestError before any RPC; an offset/length beyond int64 instead "
-    "escapes as protobuf's raw ValueError('Value out of range')."))
 @pytest.mark.parametrize("kw", [{"offset": 2**63}, {"length": 2**64}])
 def test_a_range_beyond_int64_is_an_invalid_request(kw):
     class _Stub:
