@@ -96,6 +96,12 @@ class StreamingTests(unittest.TestCase):
         uid = self._new_file("big.bin")
         self.mf.put_stream(uid, gen())
         self.assertEqual(self.mf.stat(uid).size, len(chunk) * count)
+        # The digest was computed and never compared: a write of the right
+        # LENGTH but wrong bytes passed. Read it back streamed (bounded memory).
+        back = hashlib.sha256()
+        for piece in self.mf.get_stream(uid):
+            back.update(piece)
+        self.assertEqual(back.hexdigest(), digest.hexdigest())
 
     # --- ordinary behaviour ------------------------------------------------
 
