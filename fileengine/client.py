@@ -1318,47 +1318,43 @@ class ManagedFiles:
     # ------------------------------------------------------------------ #
     # Role management
     # ------------------------------------------------------------------ #
-    def create_role(self, role: str, user: str = None, tenant: str = None, roles: list = None, claims: list = None) -> bool:
-        """Create a role. Returns True on success; raises on failure (write op)."""
-        auth = self._create_auth_context(user, tenant, roles, claims)
+    # Role WRITES. Membership lives in the directory (LDAP), written through
+    # ldap_manager's /v1/admin/roles API or the bridge's /v1/roles routes. The
+    # core refuses these four with FAILED_PRECONDITION unless it runs with
+    # FILEENGINE_ROLE_TABLE_WRITES=true (directory-less test deployments only):
+    # its role table is not where membership is read from, so a write there
+    # would answer success and change nothing. Each returns True or raises.
+    def _role_write(self, rpc: str, operation: str, request) -> bool:
         try:
-            resp = self.stub.CreateRole(fileservice_pb2.CreateRoleRequest(role=role, auth=auth))
+            resp = getattr(self.stub, rpc)(request)
         except grpc.RpcError as e:
-            _raise_rpc(e, "create_role")
-        _check(resp, "create_role")
+            _raise_rpc(e, operation)
+        _check(resp, operation)
         return True
+
+    def create_role(self, role: str, user: str = None, tenant: str = None, roles: list = None, claims: list = None) -> bool:
+        """Create a role in the core's role table (see the note above)."""
+        return self._role_write("CreateRole", "create_role", fileservice_pb2.CreateRoleRequest(
+            role=role, auth=self._create_auth_context(user, tenant, roles, claims)))
 
     def delete_role(self, role: str, user: str = None, tenant: str = None, roles: list = None, claims: list = None) -> bool:
-        """Delete a role. Returns True on success; raises on failure (write op)."""
-        auth = self._create_auth_context(user, tenant, roles, claims)
-        try:
-            resp = self.stub.DeleteRole(fileservice_pb2.DeleteRoleRequest(role=role, auth=auth))
-        except grpc.RpcError as e:
-            _raise_rpc(e, "delete_role")
-        _check(resp, "delete_role")
-        return True
+        """Delete a role from the core's role table (see the note above)."""
+        return self._role_write("DeleteRole", "delete_role", fileservice_pb2.DeleteRoleRequest(
+            role=role, auth=self._create_auth_context(user, tenant, roles, claims)))
 
     def assign_user_to_role(self, target_user: str, role: str, user: str = None, tenant: str = None, roles: list = None, claims: list = None) -> bool:
-        """Assign a user to a role. Returns True on success; raises on failure."""
-        auth = self._create_auth_context(user, tenant, roles, claims)
-        try:
-            resp = self.stub.AssignUserToRole(fileservice_pb2.AssignUserToRoleRequest(
-                user=target_user, role=role, auth=auth))
-        except grpc.RpcError as e:
-            _raise_rpc(e, "assign_user_to_role")
-        _check(resp, "assign_user_to_role")
-        return True
+        """Add a user to a role in the core's role table (see the note above)."""
+        return self._role_write("AssignUserToRole", "assign_user_to_role",
+                                fileservice_pb2.AssignUserToRoleRequest(
+                                    user=target_user, role=role,
+                                    auth=self._create_auth_context(user, tenant, roles, claims)))
 
     def remove_user_from_role(self, target_user: str, role: str, user: str = None, tenant: str = None, roles: list = None, claims: list = None) -> bool:
-        """Remove a user from a role. Returns True on success; raises on failure."""
-        auth = self._create_auth_context(user, tenant, roles, claims)
-        try:
-            resp = self.stub.RemoveUserFromRole(fileservice_pb2.RemoveUserFromRoleRequest(
-                user=target_user, role=role, auth=auth))
-        except grpc.RpcError as e:
-            _raise_rpc(e, "remove_user_from_role")
-        _check(resp, "remove_user_from_role")
-        return True
+        """Remove a user from a role in the core's role table (see the note above)."""
+        return self._role_write("RemoveUserFromRole", "remove_user_from_role",
+                                fileservice_pb2.RemoveUserFromRoleRequest(
+                                    user=target_user, role=role,
+                                    auth=self._create_auth_context(user, tenant, roles, claims)))
 
     # Role READS come from the directory, which holds membership; the core's
     # role table does not (roles travel on each request), so asking it who is
