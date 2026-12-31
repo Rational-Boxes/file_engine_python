@@ -175,6 +175,13 @@ matching DENY always wins over an ALLOW.
 `get_users_for_role(role)` → `list`, `get_all_roles()` → `list`.
 All require `system_admin`.
 
+Role membership lives in the directory (LDAP). Write it through ldap_manager's
+`/v1/admin/roles` API or the bridge's `/v1/roles` routes. The four write methods
+here change the core's role table, which nothing reads membership from, so the
+core refuses them (`FAILED_PRECONDITION`, "role membership is managed in the
+directory") unless it runs with `FILEENGINE_ROLE_TABLE_WRITES=true`, which only a
+directory-less test deployment should set.
+
 ### Administrative
 `get_storage_usage()` → `StorageUsage \| None` (the node's cache disk, shared by every tenant), `get_tenant_storage()` → `TenantStorage` (the tenant's own content: `active`, `deleted`, `renditions`). `trigger_sync()` was removed: the server never acted on it.
 

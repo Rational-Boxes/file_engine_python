@@ -284,16 +284,20 @@ class TestFullIntegration(unittest.TestCase):
     def test_41_role_based_grant(self):
         f = self._mkfile("rbac.txt", b"a")
         role = f"editors_{self.suffix}"
-        self.assertTrue(self.admin.create_role(role))
-        self.assertIn(role, self.admin.get_all_roles())
-        self.assertTrue(self.admin.assign_user_to_role("carol", role))
-        self.assertIn(role, self.admin.get_roles_for_user("carol"))
-        self.assertIn("carol", self.admin.get_users_for_role(role))
+        # Membership lives in the directory: the core refuses role-table writes
+        # (FAILED_PRECONDITION) rather than answer success for a change nothing
+        # reads. Nothing is created, so nothing needs cleaning up.
+        for write in (lambda: self.admin.create_role(role),
+                      lambda: self.admin.assign_user_to_role("carol", role),
+                      lambda: self.admin.remove_user_from_role("carol", role),
+                      lambda: self.admin.delete_role(role)):
+            with self.assertRaises(FileEngineError) as ctx:
+                write()
+            self.assertIn("managed in the directory", str(ctx.exception))
+        self.assertNotIn(role, self.admin.get_all_roles())
+        # The real path: roles travel on the request, as the doors attach them.
         self.assertTrue(self.admin.grant_permission(f, f"role:{role}", "r"))
         self.assertTrue(self.admin.check_permission(f, "r", user="carol", roles=[role]))
-        self.assertTrue(self.admin.remove_user_from_role("carol", role))
-        self.assertNotIn(role, self.admin.get_roles_for_user("carol"))
-        self.assertTrue(self.admin.delete_role(role))
 
     # -- diagnostics ------------------------------------------------------
     def test_50_tenant_storage(self):
