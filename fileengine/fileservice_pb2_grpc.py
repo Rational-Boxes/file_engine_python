@@ -280,6 +280,31 @@ class FileServiceStub:
                 request_serializer=fileservice__pb2.ListAccountabilityRecordsRequest.SerializeToString,
                 response_deserializer=fileservice__pb2.ListAccountabilityRecordsResponse.FromString,
                 _registered_method=True)
+        self.CreateUpload = channel.unary_unary(
+                '/fileengine_rpc.FileService/CreateUpload',
+                request_serializer=fileservice__pb2.CreateUploadRequest.SerializeToString,
+                response_deserializer=fileservice__pb2.UploadSessionResponse.FromString,
+                _registered_method=True)
+        self.UploadPart = channel.stream_unary(
+                '/fileengine_rpc.FileService/UploadPart',
+                request_serializer=fileservice__pb2.UploadPartRequest.SerializeToString,
+                response_deserializer=fileservice__pb2.UploadPartResponse.FromString,
+                _registered_method=True)
+        self.GetUpload = channel.unary_unary(
+                '/fileengine_rpc.FileService/GetUpload',
+                request_serializer=fileservice__pb2.GetUploadRequest.SerializeToString,
+                response_deserializer=fileservice__pb2.UploadSessionResponse.FromString,
+                _registered_method=True)
+        self.CompleteUpload = channel.unary_unary(
+                '/fileengine_rpc.FileService/CompleteUpload',
+                request_serializer=fileservice__pb2.CompleteUploadRequest.SerializeToString,
+                response_deserializer=fileservice__pb2.CompleteUploadResponse.FromString,
+                _registered_method=True)
+        self.AbortUpload = channel.unary_unary(
+                '/fileengine_rpc.FileService/AbortUpload',
+                request_serializer=fileservice__pb2.AbortUploadRequest.SerializeToString,
+                response_deserializer=fileservice__pb2.AbortUploadResponse.FromString,
+                _registered_method=True)
 
 
 class FileServiceServicer:
@@ -633,6 +658,44 @@ class FileServiceServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def CreateUpload(self, request, context):
+        """Chunked, resumable uploads (PROPOSAL_chunked_uploads.md). A session is
+        created with the file's total size, fed parts in any order, and
+        committed once; nothing is visible to any reader before the commit.
+        Sessions belong to their creator and tenant — every other caller gets
+        NOT_FOUND. WRITE is checked at create and again at commit.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UploadPart(self, request_iterator, context):
+        """First message: auth + upload_id + part_number (+ optional sha256), and
+        possibly data; later messages: data only. The part's plaintext is sealed
+        into v2 blocks as it arrives and is never held whole.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetUpload(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CompleteUpload(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def AbortUpload(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_FileServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -880,6 +943,31 @@ def add_FileServiceServicer_to_server(servicer, server):
                     servicer.ListAccountabilityRecords,
                     request_deserializer=fileservice__pb2.ListAccountabilityRecordsRequest.FromString,
                     response_serializer=fileservice__pb2.ListAccountabilityRecordsResponse.SerializeToString,
+            ),
+            'CreateUpload': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateUpload,
+                    request_deserializer=fileservice__pb2.CreateUploadRequest.FromString,
+                    response_serializer=fileservice__pb2.UploadSessionResponse.SerializeToString,
+            ),
+            'UploadPart': grpc.stream_unary_rpc_method_handler(
+                    servicer.UploadPart,
+                    request_deserializer=fileservice__pb2.UploadPartRequest.FromString,
+                    response_serializer=fileservice__pb2.UploadPartResponse.SerializeToString,
+            ),
+            'GetUpload': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetUpload,
+                    request_deserializer=fileservice__pb2.GetUploadRequest.FromString,
+                    response_serializer=fileservice__pb2.UploadSessionResponse.SerializeToString,
+            ),
+            'CompleteUpload': grpc.unary_unary_rpc_method_handler(
+                    servicer.CompleteUpload,
+                    request_deserializer=fileservice__pb2.CompleteUploadRequest.FromString,
+                    response_serializer=fileservice__pb2.CompleteUploadResponse.SerializeToString,
+            ),
+            'AbortUpload': grpc.unary_unary_rpc_method_handler(
+                    servicer.AbortUpload,
+                    request_deserializer=fileservice__pb2.AbortUploadRequest.FromString,
+                    response_serializer=fileservice__pb2.AbortUploadResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -2206,6 +2294,141 @@ class FileService:
             '/fileengine_rpc.FileService/ListAccountabilityRecords',
             fileservice__pb2.ListAccountabilityRecordsRequest.SerializeToString,
             fileservice__pb2.ListAccountabilityRecordsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CreateUpload(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/fileengine_rpc.FileService/CreateUpload',
+            fileservice__pb2.CreateUploadRequest.SerializeToString,
+            fileservice__pb2.UploadSessionResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UploadPart(request_iterator,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.stream_unary(
+            request_iterator,
+            target,
+            '/fileengine_rpc.FileService/UploadPart',
+            fileservice__pb2.UploadPartRequest.SerializeToString,
+            fileservice__pb2.UploadPartResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetUpload(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/fileengine_rpc.FileService/GetUpload',
+            fileservice__pb2.GetUploadRequest.SerializeToString,
+            fileservice__pb2.UploadSessionResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CompleteUpload(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/fileengine_rpc.FileService/CompleteUpload',
+            fileservice__pb2.CompleteUploadRequest.SerializeToString,
+            fileservice__pb2.CompleteUploadResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def AbortUpload(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/fileengine_rpc.FileService/AbortUpload',
+            fileservice__pb2.AbortUploadRequest.SerializeToString,
+            fileservice__pb2.AbortUploadResponse.FromString,
             options,
             channel_credentials,
             insecure,
